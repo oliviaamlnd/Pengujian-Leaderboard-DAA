@@ -116,3 +116,64 @@ static boolean cekValiditasUrutan(List<Pemain> arr) {
         int pasanganIdentik = data.size() - pasanganUnik.size();
         return new int[]{skorUnik.size(), pasanganIdentik};
     }
+
+static void quickSort3way(List<Pemain> arr, int low, int high, MetrikPengujian metrik, Random rng) {
+        if (low >= high) {
+            return;
+        }
+
+        int pivotIdx = low + rng.nextInt(high - low + 1);
+        Collections.swap(arr, low, pivotIdx);
+        metrik.operasiTulis += 2;
+
+        Pemain pivot = arr.get(low);
+        int lt = low;      
+        int i = low + 1; 
+        int gt = high;   
+
+        while (i <= gt) {
+            int hasil = bandingkanPemain(arr.get(i), pivot, metrik);
+            if (hasil < 0) {
+                Collections.swap(arr, lt, i);
+                metrik.operasiTulis += 2;
+                lt++;
+                i++;
+            } else if (hasil > 0) {
+                Collections.swap(arr, i, gt);
+                metrik.operasiTulis += 2;
+                gt--;
+            } else {
+                i++;
+            }
+        }
+
+        quickSort3way(arr, low, lt - 1, metrik, rng);
+        quickSort3way(arr, gt + 1, high, metrik, rng);
+    }
+
+    static Object[] jalankanQuickSort3way(List<Pemain> data) {
+        List<Pemain> salinan = new ArrayList<>(data);
+        MetrikPengujian metrik = new MetrikPengujian();
+        Random rng = new Random(101);
+
+        Runtime runtime = Runtime.getRuntime();
+        System.gc();
+        long memoriAwal = runtime.totalMemory() - runtime.freeMemory();
+        long waktuMulai = System.nanoTime();
+
+        quickSort3way(salinan, 0, salinan.size() - 1, metrik, rng);
+
+        long waktuSelesai = System.nanoTime();
+        long memoriAkhir = runtime.totalMemory() - runtime.freeMemory();
+
+        HasilMetrik hasilMetrik = new HasilMetrik();
+        hasilMetrik.algoritma = "Quick Sort (3-Way)";
+        hasilMetrik.waktuUs = (waktuSelesai - waktuMulai) / 1_000.0;
+        hasilMetrik.perbandingan = metrik.perbandingan;
+        hasilMetrik.operasiTulis = metrik.operasiTulis;
+        hasilMetrik.memoriBytes = Math.max(0, memoriAkhir - memoriAwal);
+        hasilMetrik.stabil = cekStabilitas(salinan);
+        hasilMetrik.terurutValid = cekValiditasUrutan(salinan);
+
+        return new Object[]{salinan, hasilMetrik};
+    }

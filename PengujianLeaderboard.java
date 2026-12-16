@@ -78,3 +78,41 @@ public class PengujianLeaderboard {
         return daftarPemain;
     }
 }
+
+static boolean cekValiditasUrutan(List<Pemain> arr) {
+        for (int idx = 0; idx < arr.size() - 1; idx++) {
+            Pemain a = arr.get(idx);
+            Pemain b = arr.get(idx + 1);
+            if (a.totalPoin < b.totalPoin) {
+                return false;
+            }
+            if (a.totalPoin == b.totalPoin && a.waktuDetik > b.waktuDetik) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static boolean cekStabilitas(List<Pemain> arr) {
+        for (int idx = 0; idx < arr.size() - 1; idx++) {
+            Pemain a = arr.get(idx);
+            Pemain b = arr.get(idx + 1);
+            if (a.totalPoin == b.totalPoin && a.waktuDetik == b.waktuDetik) {
+                if (a.urutanMasuk > b.urutanMasuk) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    static int[] analisisDuplikasi(List<Pemain> data) {
+        Set<Integer> skorUnik = new HashSet<>();
+        Set<String> pasanganUnik = new HashSet<>();
+        for (Pemain p : data) {
+            skorUnik.add(p.totalPoin);
+            pasanganUnik.add(p.totalPoin + "|" + p.waktuDetik);
+        }
+        int pasanganIdentik = data.size() - pasanganUnik.size();
+        return new int[]{skorUnik.size(), pasanganIdentik};
+    }

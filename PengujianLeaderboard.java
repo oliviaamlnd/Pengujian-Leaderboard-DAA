@@ -77,7 +77,6 @@ public class PengujianLeaderboard {
         }
         return daftarPemain;
     }
-}
 
 static boolean cekValiditasUrutan(List<Pemain> arr) {
         for (int idx = 0; idx < arr.size() - 1; idx++) {
@@ -177,3 +176,115 @@ static void quickSort3way(List<Pemain> arr, int low, int high, MetrikPengujian m
 
         return new Object[]{salinan, hasilMetrik};
     }
+
+static List<Pemain> mergeSort(List<Pemain> arr, MetrikPengujian metrik) {
+        if (arr.size() <= 1) {
+            return arr;
+        }
+
+        int tengah = arr.size() / 2;
+        List<Pemain> kiri = mergeSort(new ArrayList<>(arr.subList(0, tengah)), metrik);
+        List<Pemain> kanan = mergeSort(new ArrayList<>(arr.subList(tengah, arr.size())), metrik);
+
+        return gabungkan(kiri, kanan, metrik);
+    }
+
+    static List<Pemain> gabungkan(List<Pemain> kiri, List<Pemain> kanan, MetrikPengujian metrik) {
+        List<Pemain> hasil = new ArrayList<>();
+        int i = 0;
+        int j = 0;
+
+        while (i < kiri.size() && j < kanan.size()) {
+            if (bandingkanPemain(kiri.get(i), kanan.get(j), metrik) <= 0) {
+                hasil.add(kiri.get(i));
+                i++;
+            } else {
+                hasil.add(kanan.get(j));
+                j++;
+            }
+            metrik.operasiTulis++;
+        }
+
+        while (i < kiri.size()) {
+            hasil.add(kiri.get(i));
+            i++;
+            metrik.operasiTulis++;
+        }
+
+        while (j < kanan.size()) {
+            hasil.add(kanan.get(j));
+            j++;
+            metrik.operasiTulis++;
+        }
+
+        return hasil;
+    }
+
+    static Object[] jalankanMergeSort(List<Pemain> data) {
+        List<Pemain> salinan = new ArrayList<>(data);
+        MetrikPengujian metrik = new MetrikPengujian();
+
+        Runtime runtime = Runtime.getRuntime();
+        System.gc();
+        long memoriAwal = runtime.totalMemory() - runtime.freeMemory();
+        long waktuMulai = System.nanoTime();
+
+        List<Pemain> terurut = mergeSort(salinan, metrik);
+
+        long waktuSelesai = System.nanoTime();
+        long memoriAkhir = runtime.totalMemory() - runtime.freeMemory();
+
+        HasilMetrik hasilMetrik = new HasilMetrik();
+        hasilMetrik.algoritma = "Merge Sort";
+        hasilMetrik.waktuUs = (waktuSelesai - waktuMulai) / 1_000.0;
+        hasilMetrik.perbandingan = metrik.perbandingan;
+        hasilMetrik.operasiTulis = metrik.operasiTulis;
+        hasilMetrik.memoriBytes = Math.max(0, memoriAkhir - memoriAwal);
+        hasilMetrik.stabil = cekStabilitas(terurut);
+        hasilMetrik.terurutValid = cekValiditasUrutan(terurut);
+
+        return new Object[]{terurut, hasilMetrik};
+    }
+
+public static void main(String[] args) {
+        int n = 250;
+        List<Pemain> dataset = bangkitkanDataTurnamen(n, 42);
+        int[] analisis = analisisDuplikasi(dataset);
+        int skorUnik = analisis[0];
+        int pasanganIdentik = analisis[1];
+
+        System.out.println("=== DATASET TURNAMEN (N = " + n + ") ===");
+        System.out.println("Variasi Skor Unik        : " + skorUnik + " nilai unik (tingkat kembar poin tinggi)");
+        System.out.println("Entri Ikatan Ganda (Tie) : " + pasanganIdentik + " entri dengan poin & waktu identik\n");
+
+        Object[] hasilQs = jalankanQuickSort3way(dataset);
+        Object[] hasilMs = jalankanMergeSort(dataset);
+
+        @SuppressWarnings("unchecked")
+        List<Pemain> listMs = (List<Pemain>) hasilMs[0];
+        HasilMetrik metrikQs = (HasilMetrik) hasilQs[1];
+        HasilMetrik metrikMs = (HasilMetrik) hasilMs[1];
+
+        System.out.println("=== HASIL KOMPARASI EMPIRIS ===");
+        String header = String.format("%-20s | %11s | %8s | %10s | %10s | %-6s",
+                "Algoritma", "Waktu (us)", "Banding", "Tulis/Swap", "Memori (B)", "Stabil");
+        System.out.println(header);
+        System.out.println("-".repeat(header.length()));
+
+        for (HasilMetrik m : new HasilMetrik[]{metrikQs, metrikMs}) {
+            String statusStabil = m.stabil ? "Ya" : "Tidak";
+            System.out.printf("%-20s | %11.2f | %8d | %10d | %10d | %-6s%n",
+                    m.algoritma, m.waktuUs, m.perbandingan, m.operasiTulis, m.memoriBytes, statusStabil);
+        }
+
+        System.out.println("\n=== PRATINJAU TOP-10 LEADERBOARD (HASIL MERGE SORT) ===");
+        System.out.printf("%-5s | %-10s | %6s | %11s | %12s%n",
+                "Rank", "ID Pemain", "Poin", "Waktu (dtk)", "Urutan Masuk");
+        System.out.println("-".repeat(56));
+        for (int rank = 1; rank <= Math.min(10, listMs.size()); rank++) {
+            Pemain p = listMs.get(rank - 1);
+            System.out.printf("%-5d | %-10s | %6d | %11.1f | %12d%n",
+                    rank, p.idPemain, p.totalPoin, p.waktuDetik, p.urutanMasuk);
+        }
+    }
+}
